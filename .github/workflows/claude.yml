@@ -18,6 +18,7 @@ jobs:
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read
@@ -37,6 +38,8 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
             actions: read
+          # 公開リポジトリのため、第三者のコメントは Claude に渡さない
+          include_comments_by_actor: ${{ github.repository_owner }},claude[bot]
           claude_args: |
             --append-system-prompt "
             日本語でレビューすること。Zig、組み込みシステム（RP2040 ARM Cortex-M0+）、USB HIDプロトコルのプロフェッショナルとして、PRの差分および差分が影響を与える既存コードをレビュー対象とする。
