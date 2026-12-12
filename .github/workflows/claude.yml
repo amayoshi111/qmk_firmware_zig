@@ -12,11 +12,21 @@ on:
 
 jobs:
   claude:
+    # 他人が書いた Issue / PR の本文を Claude に読ませないため、`@claude` を書いたのがオーナーで、
+    # Issue / PR の作成者もオーナーのときだけ起動する（dependabot[bot] の PR も対象外）
+    # https://github.com/anthropics/claude-code-action/blob/main/docs/security.md
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') &&
+        github.event.comment.author_association == 'OWNER' &&
+        github.event.issue.user.login == github.repository_owner) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') &&
+        github.event.comment.author_association == 'OWNER' &&
+        github.event.pull_request.user.login == github.repository_owner) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') &&
+        github.event.review.author_association == 'OWNER' &&
+        github.event.pull_request.user.login == github.repository_owner) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) &&
+        github.event.issue.author_association == 'OWNER')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # 書き込みは、action が OIDC（id-token）で取得する Claude GitHub App のトークンで行う。GITHUB_TOKEN は読み取りだけにする
@@ -39,8 +49,8 @@ jobs:
           # PR の CI 結果を読めるようにする（permissions の actions: read と対）
           additional_permissions: |
             actions: read
-          # 公開リポジトリのため、第三者のコメントは Claude に渡さない
-          include_comments_by_actor: ${{ github.repository_owner }},claude[bot]
+          # Claude に渡すコメントも、オーナーのものに限る
+          include_comments_by_actor: "${{ github.repository_owner }}"
           claude_args: |
             --append-system-prompt "
             日本語でレビューすること。Zig、組み込みシステム（RP2040 ARM Cortex-M0+）、USB HIDプロトコルのプロフェッショナルとして、PRの差分および差分が影響を与える既存コードをレビュー対象とする。
