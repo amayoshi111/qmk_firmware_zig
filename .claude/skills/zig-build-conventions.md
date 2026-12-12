@@ -227,14 +227,7 @@ runs-on: ${{ matrix.os }}
 ```
 
 ### キャッシュ
-```yaml
-- uses: actions/cache
-  with:
-    path: |
-      ~/.cache/zig
-      .zig-cache
-    key: zig-${{ matrix.os }}-${{ hashFiles('build.zig.zon') }}
-```
+`mlugg/setup-zig` に任せる。global / local の両キャッシュをワークスペースの `.zig-cache` に向けて自動で保存・復元するため、`actions/cache` を重ねると同じディレクトリを二重に保存する。
 
 ### `zig build verify` 統合
 ```yaml

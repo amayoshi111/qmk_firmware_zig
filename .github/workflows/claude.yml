@@ -12,18 +12,30 @@ on:
 
 jobs:
   claude:
+    # 他人が書いた Issue / PR の本文を Claude に読ませないため、`@claude` を書いたのがオーナーで、
+    # Issue / PR の作成者もオーナーのときだけ起動する（dependabot[bot] の PR も対象外）
+    # https://github.com/anthropics/claude-code-action/blob/main/docs/security.md
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') &&
+        github.event.comment.author_association == 'OWNER' &&
+        github.event.issue.user.login == github.repository_owner) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') &&
+        github.event.comment.author_association == 'OWNER' &&
+        github.event.pull_request.user.login == github.repository_owner) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') &&
+        github.event.review.author_association == 'OWNER' &&
+        github.event.pull_request.user.login == github.repository_owner) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) &&
+        github.event.issue.author_association == 'OWNER')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # 書き込みは、action が OIDC（id-token）で取得する Claude GitHub App のトークンで行う。GITHUB_TOKEN は読み取りだけにする
     permissions:
       contents: read
       pull-requests: read
       issues: read
       id-token: write
-      actions: read # Required for Claude to read CI results on PRs
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,17 +43,19 @@ jobs:
           fetch-depth: 1
 
       - name: Run Claude Code
-        id: claude
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-
-          # This is an optional setting that allows Claude to read CI results on PRs
+          # Claude に渡すコメントも、オーナーのものに限る
+          include_comments_by_actor: "${{ github.repository_owner }}"
+          # PR の CI 結果を読めるようにする（permissions の actions: read と対）
           additional_permissions: |
             actions: read
-
-          # PR レビュー用カスタムプロンプト
+          # 既定の auto モードは、許可ルールに無い操作も安全性の審査を通れば実行する。
+          # ワークスペース内のファイル編集だけを許し、ルールに無い操作は拒否する
+          # https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md#permission-mode
           claude_args: |
+            --permission-mode acceptEdits
             --append-system-prompt "
             日本語でレビューすること。Zig、組み込みシステム（RP2040 ARM Cortex-M0+）、USB HIDプロトコルのプロフェッショナルとして、PRの差分および差分が影響を与える既存コードをレビュー対象とする。
 
