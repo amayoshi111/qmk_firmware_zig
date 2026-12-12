@@ -51,7 +51,11 @@ jobs:
             actions: read
           # Claude に渡すコメントも、オーナーのものに限る
           include_comments_by_actor: "${{ github.repository_owner }}"
+          # 既定の auto モードは、許可ルールに無い操作も安全性の審査を通れば実行する。
+          # ワークスペース内のファイル編集だけを許し、ルールに無い操作は拒否する
+          # https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md#permission-mode
           claude_args: |
+            --permission-mode acceptEdits
             --append-system-prompt "
             日本語でレビューすること。Zig、組み込みシステム（RP2040 ARM Cortex-M0+）、USB HIDプロトコルのプロフェッショナルとして、PRの差分および差分が影響を与える既存コードをレビュー対象とする。
 
