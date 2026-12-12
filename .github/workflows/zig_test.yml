@@ -60,24 +60,10 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    # setup-zig は use-cache: true (デフォルト) で Zig global cache
-    # (~/.cache/zig 等) を OS ごとに自動キャッシュする。 actions/cache
-    # での重ねがけは冗長 + 干渉リスクのため使用しない。
     - name: Setup Zig
       uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
       with:
         version: ${{ env.ZIG_VERSION }}
-
-    # ローカル .zig-cache はリポジトリ固有のため自前で管理。
-    # キーには runner.os / runner.arch / Zig version を含め、
-    # 環境変更時に古い壊れた cache を復元しないようにする。
-    - name: Cache Zig local cache
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: .zig-cache
-        key: ${{ runner.os }}-${{ runner.arch }}-zig-${{ env.ZIG_VERSION }}-local-${{ hashFiles('build.zig.zon', 'build.zig', 'src/**', 'tools/**') }}
-        restore-keys: |
-          ${{ runner.os }}-${{ runner.arch }}-zig-${{ env.ZIG_VERSION }}-local-
 
     - name: Run verify (tests + RP2040 cross-compile)
       run: zig build verify
