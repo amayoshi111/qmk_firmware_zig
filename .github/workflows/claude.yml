@@ -35,12 +35,8 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-
-          # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |
             actions: read
-
-          # PR レビュー用カスタムプロンプト
           claude_args: |
             --append-system-prompt "
             日本語でレビューすること。Zig、組み込みシステム（RP2040 ARM Cortex-M0+）、USB HIDプロトコルのプロフェッショナルとして、PRの差分および差分が影響を与える既存コードをレビュー対象とする。

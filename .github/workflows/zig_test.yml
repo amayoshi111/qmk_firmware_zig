@@ -21,14 +21,9 @@ on:
     - 'tools/**'
     - '.github/workflows/zig_test.yml'
 
-# PR 連発・push 連発時の冗長な run を抑制。
-# PR では同一 ref への新 push で進行中の run をキャンセル、 push (main) では待機。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-# 注: 実機 flash テスト (zig build flash) はランナーに RP2040 が無いため CI 対象外。
-# 本ワークフローはホストネイティブのユニットテストと RP2040 向けクロスコンパイル検証のみ実施。
 
 env:
   ZIG_VERSION: 0.16.0
